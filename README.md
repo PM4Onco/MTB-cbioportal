@@ -8,10 +8,11 @@ Installation is described [here](./INSTALL.md)
 
 ## Building images yourself
 
-The cBioPortal image (backend + importer + frontend bundle) is built **manually and locally** — there is no CI build, because the core source `PM4Onco/cbioportal-core` is private and the runner has no access to it. The build is reproducible from pinned core ref and frontend commit:
+The cBioPortal image (backend + importer + frontend bundle) is built by a multi-stage Dockerfile that clones and builds the public `PM4Onco/cbioportal-core` and `PM4Onco/cbioportal-frontend` repositories inside Docker. The only requirement on the build host is Docker:
 ```
-tools/build-image.sh [tag]
+docker build -t <tag> services/cbioportal
 ```
+`tools/build-image.sh [tag]` is a thin wrapper that sets tags and supports multi-arch push. Pinned versions can be overridden with `--build-arg` (`CORE_REF`, `FRONTEND_COMMIT`, ...).
 (default tag `7.1.1-ukf`; the core source is cloned from `https://github.com/PM4Onco/cbioportal-core`, branch `v7.1.1-ukf`, the frontend from `https://github.com/PM4Onco/cbioportal-frontend` on the matching branch; overridable via `CORE_REPO`, `CORE_REF`, `FRONTEND_REPO`, `FRONTEND_COMMIT`, `BRANCH_ENV`, see the script header). By default the image is only loaded into the local Docker daemon; to build multi-arch (amd64+arm64) and push, use `PUSH=1 PLATFORMS=linux/amd64,linux/arm64 IMAGE=<registry path> REG_AUTH=<docker config.json> tools/build-image.sh <tag>`. The image is always tagged `<tag>` plus a `-core<sha>-fe<sha>` combo tag for traceability; `latest` is never touched. The other images (ClickHouse, session service, MongoDB, OpenResty) are pulled from their public registries and versioned in `.env`.
 
 Two GHCR packages are used and must not be conflated:
