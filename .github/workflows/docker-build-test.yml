@@ -1,0 +1,45 @@
+name: Docker Build Test
+
+on:
+  push:
+    paths:
+      - "services/cbioportal/**"
+      - ".github/workflows/docker-build-test.yml"
+  pull_request:
+    paths:
+      - "services/cbioportal/**"
+      - ".github/workflows/docker-build-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-build-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build cbioportal image
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: services/cbioportal
+          file: services/cbioportal/Dockerfile
+          push: false
+          load: true
+          tags: mtb-cbioportal:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke check image
+        run: docker image inspect mtb-cbioportal:test --format '{{.Id}}'
